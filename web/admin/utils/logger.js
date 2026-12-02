@@ -1,5 +1,5 @@
 const { pool } = require('../config/db');
-const { sendAdminNotification } = require('../shared-utils/telegram');
+const { sendAdminNotification } = require('./shared')('telegram');
 
 /**
  * Запись действия в лог
