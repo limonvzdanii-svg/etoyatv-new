@@ -132,7 +132,7 @@ router.post('/staff/grant', async (req, res) => {
       return res.status(400).render('error', { status: 400, title: 'Ошибка', message: 'Некорректный пользователь' });
     }
 
-    const { isOfficialAccount } = require('../utils/officialAccounts');
+    const { isOfficialAccount } = require('../shared-utils/officialAccounts');
     const [uRows] = await connection.query('SELECT username, role FROM users WHERE id = ?', [uid]);
     if (!uRows.length || uRows[0].role === 'system' || isOfficialAccount(uRows[0].username)) {
       connection.release();

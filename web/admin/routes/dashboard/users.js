@@ -75,7 +75,7 @@ const upload = multer({
 const checkAccess = async (req, connection, targetUserId) => {
   const [uRows] = await connection.query('SELECT username, role FROM users WHERE id = ?', [targetUserId]);
   if (uRows.length) {
-    const { isOfficialAccount } = require('../../utils/officialAccounts');
+    const { isOfficialAccount } = require('../../shared-utils/officialAccounts');
     if (uRows[0].role === 'system' || isOfficialAccount(uRows[0].username)) {
       // Only superadmin may touch official system identities (and even then sparingly)
       return !!req.user.is_superadmin;
