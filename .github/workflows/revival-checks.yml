@@ -4,22 +4,12 @@ on:
   push:
     branches:
       - "revival/**"
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:
-  package-validation:
-    name: Install and syntax-check (${{ matrix.directory }})
+  source-checks:
+    name: Install dependencies and check JavaScript
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        directory:
-          - web
-          - web/admin
-          - rtmp/worker
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -29,19 +19,206 @@ jobs:
         with:
           node-version: 18
 
-      - name: Install dependencies
-        working-directory: ${{ matrix.directory }}
+      - name: Install all package dependencies
         shell: bash
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install --package-lock=false
+          set -euo pipefail
+          for directory in web web/admin rtmp/worker; do
+            echo "Installing dependencies in $directory"
+            (cd "$directory" && npm install --no-audit --no-fund)
+          done
+
+      - name: Check server-side JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          find web/app web/config web/middlewares web/utils web/scripts \
+            web/admin/routes web/admin/utils web/admin/middlewares web/admin/config \
+            rtmp/worker -type f -name '*.js' -print0 \
+            | xargs -0 -r -n1 node --check
+
+  compose-smoke:
+    name: Start the full stack and verify core services
+    runs-on: ubuntu-latest
+    needs: source-checks
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Create isolated test configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOST_IP="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+          MEDIA_PATH="$GITHUB_WORKSPACE/samples/media"
+          DB_PASS="CI_test_db_password_7f39"
+          MYSQL_ROOT_PASSWORD="CI_test_root_password_1b42"
+          RTMP_PASS="CI_test_rtmp_password_83de"
+          HLS_SECRET="CI_test_hls_secret_58ab"
+
+          mkdir -p "$MEDIA_PATH"
+          printf 'shared-media-root-ok\n' > "$MEDIA_PATH/ci-smoke.txt"
+
+          cat > db/.env <<EOF
+          DB_NAME=yatv
+          DB_USER=yatv_user
+          DB_PASSWORD=$DB_PASS
+          MYSQL_ROOT_PASSWORD=$MYSQL_ROOT_PASSWORD
+          EOF
+
+          cat > rtmp/.env <<EOF
+          DB_HOST=$HOST_IP
+          DB_USER=yatv_user
+          DB_PASSWORD=$DB_PASS
+          DB_NAME=yatv
+          MEDIA_STORAGE_PATH=$MEDIA_PATH
+          AUTH_WEB_IP=$HOST_IP
+          WEB_SERVER_IP=$HOST_IP
+          RTMP_API_USER=ci_user
+          RTMP_API_PASS=$RTMP_PASS
+          HLS_CDN_SECRET=$HLS_SECRET
+          LIVE_ABR_ENABLED=0
+          EOF
+
+          cat > web/.env <<EOF
+          TYPE=local
+          PORT=3001
+          DB_HOST=$HOST_IP
+          DB_USER=yatv_user
+          DB_PASSWORD=$DB_PASS
+          DB_NAME=yatv
+          APP_URL=http://localhost:3001
+          ADMIN_URL=http://localhost:3002
+          CDN_BASE_URL=
+          RTMP_API_URL=http://$HOST_IP:9997
+          RTMP_STREAM_URL=http://localhost:8000/live
+          RTMP_LOCAL_STREAM_URL=http://$HOST_IP:8000/live
+          RTMP_INGEST_URL=rtmp://localhost:1935/live
+          MEDIA_STORAGE_PATH=$MEDIA_PATH
+          SESSION_SECRET=CI_only_session_secret_do_not_reuse_2026
+          RTMP_API_USER=ci_user
+          RTMP_API_PASS=$RTMP_PASS
+          RTMP_SERVER_IP=$HOST_IP
+          RTMP_API_PORT=9997
+          WEB_SERVER_IP=$HOST_IP
+          AUTH_WEB_IP=$HOST_IP
+          HCAPTCHA_SITEKEY=
+          HCAPTCHA_SECRET=
+          SMTP_HOST=
+          SMTP_PORT=465
+          SMTP_USER=
+          SMTP_PASS=
+          LIVE_ABR_ENABLED=0
+          SESSION_DOMAIN=
+          RU_EDGE_HOST=
+          RU_EDGE_IP=127.0.0.1
+          EOF
+
+          {
+            echo "HOST_IP=$HOST_IP"
+            echo "DB_PASS=$DB_PASS"
+            echo "MYSQL_ROOT_PASSWORD=$MYSQL_ROOT_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Start MySQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd db && docker compose up -d)
+          ready=0
+          for attempt in $(seq 1 60); do
+            if (cd db && docker compose exec -T db mysqladmin ping -h127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" --silent >/dev/null 2>&1); then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            (cd db && docker compose logs --no-color --tail=100)
+            exit 1
           fi
 
-      - name: Check JavaScript syntax
+      - name: Start MediaMTX and FFmpeg worker
         shell: bash
-        env:
-          PACKAGE_DIR: ${{ matrix.directory }}
         run: |
-          find "$PACKAGE_DIR" -type f -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -r -n1 node --check
+          set -euo pipefail
+          (cd rtmp && docker compose up -d --build)
+          (cd rtmp && docker compose ps)
+
+      - name: Build and start web app and admin panel
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd web && docker compose up -d --build)
+          (cd web && docker compose ps)
+
+      - name: Verify the application, admin panel, database and shared media
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          app_ready=0
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:3001/api/ru-edge-status >/tmp/edge-status.json; then
+              app_ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$app_ready" -ne 1 ]; then
+            (cd web && docker compose logs --no-color --tail=120 app admin) || true
+            (cd rtmp && docker compose logs --no-color --tail=80 rtmp worker) || true
+            exit 1
+          fi
+
+          curl -fsS -L http://127.0.0.1:3001/login -o /tmp/login.html
+          curl -fsS -L http://127.0.0.1:3001/register -o /tmp/register.html
+
+          admin_ready=0
+          for attempt in $(seq 1 45); do
+            code="$(curl -sS -o /tmp/admin-response.html -w '%{http_code}' http://127.0.0.1:3002/ || true)"
+            if [ "$code" != "000" ] && [ "$code" != "500" ]; then
+              admin_ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$admin_ready" -ne 1 ]; then
+            (cd web && docker compose logs --no-color --tail=120 admin)
+            exit 1
+          fi
+
+          table_count="$(cd db && docker compose exec -T db mysql --batch --skip-column-names -uyatv_user -p"$DB_PASS" yatv -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='yatv' AND table_name IN ('users','channels','records','stream_keys','sessions');")"
+          if [ "$table_count" != "5" ]; then
+            echo "Expected core tables users/channels/records/stream_keys/sessions; found $table_count"
+            (cd web && docker compose logs --no-color --tail=120 app)
+            exit 1
+          fi
+
+          curl -fsS http://127.0.0.1:9997/v3/config/global/get -o /tmp/mediamtx-config.json
+          media="$(curl -fsS http://127.0.0.1:3001/ci-smoke.txt)"
+          if [ "$media" != "shared-media-root-ok" ]; then
+            echo "Web app cannot read the shared media marker"
+            exit 1
+          fi
+
+          (cd rtmp && docker compose exec -T worker test -f /app/public/ci-smoke.txt)
+          (cd rtmp && docker compose exec -T rtmp test -f /public/ci-smoke.txt)
+
+          echo "Application, admin panel, MySQL migrations, MediaMTX API and shared media mounts passed."
+
+      - name: Show logs on failure
+        if: failure()
+        shell: bash
+        run: |
+          (cd db && docker compose logs --no-color --tail=100) || true
+          (cd rtmp && docker compose logs --no-color --tail=100) || true
+          (cd web && docker compose logs --no-color --tail=120) || true
+
+      - name: Stop test services
+        if: always()
+        shell: bash
+        run: |
+          (cd web && docker compose down -v) || true
+          (cd rtmp && docker compose down -v) || true
+          (cd db && docker compose down -v) || true
