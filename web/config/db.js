@@ -7,6 +7,7 @@ const pool = mysql.createPool({
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'etoyatv',
+  allowPublicKeyRetrieval: /^(1|true|yes)$/i.test(String(process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL || '')),
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
