@@ -18,6 +18,7 @@ services:
       - "3002:3002"
     env_file: .env
     environment:
+      PORT: 3002
       MEDIA_STORAGE_PATH: /public
       NODE_PATH: /app/node_modules
     volumes:
