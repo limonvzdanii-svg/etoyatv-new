@@ -3,8 +3,7 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-
-const storageRoot = path.join(__dirname, '..', 'public');
+const { MEDIA_ROOT: storageRoot } = require('../utils/mediaStorage');
 
 const IMAGE_EXT_BY_MIME = {
   'image/jpeg': '.jpg',
