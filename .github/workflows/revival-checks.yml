@@ -42,6 +42,45 @@ jobs:
             rtmp/worker -type f -name '*.js' -print0 \
             | xargs -0 -r -n1 node --check
 
+  windows-local-check:
+    name: Validate native Windows launch scripts
+    runs-on: windows-latest
+    timeout-minutes: 10
+    needs: source-checks
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Parse PowerShell launch scripts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = Get-ChildItem scripts/windows -Filter '*.ps1'
+          if ($files.Count -lt 3) { throw 'Expected start, stop and MediaMTX hook scripts.' }
+          foreach ($file in $files) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              $file.FullName, [ref]$tokens, [ref]$parseErrors
+            ) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $parseErrors | ForEach-Object { Write-Error $_.Message }
+            }
+          }
+
+      - name: Check native JavaScript compatibility
+        shell: pwsh
+        run: |
+          node --check web/admin/utils/shared.js
+          node --check web/admin/server.js
+          node --check rtmp/worker/worker.js
+          node -e "const getShared = require('./web/admin/utils/shared'); if (typeof getShared('validateEnv').validateEnv !== 'function') throw new Error('shared utility resolution failed'); console.log('Native shared utility resolution passed.');"
+
   compose-smoke:
     name: Start the full stack and verify core services
     runs-on: ubuntu-latest
