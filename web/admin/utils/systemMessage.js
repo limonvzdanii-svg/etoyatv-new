@@ -5,7 +5,7 @@ const {
   NOTIFICATIONS_USERNAME,
   ADMINISTRATION_USERNAME,
   ensureOfficialUserId
-} = require('../shared-utils/officialAccounts');
+} = require('./shared')('officialAccounts');
 
 async function sendFromOfficial(receiverId, content, kind) {
   try {
