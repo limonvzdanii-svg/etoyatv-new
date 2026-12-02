@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const ffmpeg = require('fluent-ffmpeg');
+const FFMPEG_BINARY = process.env.FFMPEG_PATH || (process.platform === 'win32' ? 'ffmpeg.exe' : '/usr/bin/ffmpeg');
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || 'db',
@@ -30,7 +31,7 @@ async function processRecord(record) {
   console.log(`Starting HLS conversion for record ${record.id}: ${record.title}`);
   await logSystem(`Начата конвертация HLS для записи "${record.title}" (ID: ${record.id})`);
   
-  const publicRoot = path.resolve('/app/public');
+  const publicRoot = path.resolve(process.env.MEDIA_STORAGE_PATH || '/app/public');
   const relativeUrl = String(record.video_url || '').replace(/^\/+/, '');
   const videoPath = path.resolve(publicRoot, relativeUrl);
   if (videoPath !== publicRoot && !videoPath.startsWith(publicRoot + path.sep)) {
@@ -120,7 +121,7 @@ async function processRecord(record) {
     console.log(`Executing FFMPEG for record ${recordId}...`);
     
     await new Promise((resolve, reject) => {
-      const proc = spawn('/usr/bin/ffmpeg', ffmpegArgs);
+      const proc = spawn(FFMPEG_BINARY, ffmpegArgs, { windowsHide: true });
       
       let stderr = '';
       proc.stderr.on('data', data => stderr += data);
