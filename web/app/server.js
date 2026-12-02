@@ -136,6 +136,16 @@ app.use((req, res, next) => {
     return next();
   }
 
+  // Local development is intentionally available over plain HTTP.
+  // Keep the HTTPS redirect enabled for every non-local hostname.
+  const rawHost = String(req.headers.host || '').split(':')[0].toLowerCase();
+  if (
+    process.env.TYPE === 'local' &&
+    (rawHost === 'localhost' || rawHost === '127.0.0.1')
+  ) {
+    return next();
+  }
+
   if (req.path.startsWith('/api/internal/')) {
     return next();
   }
@@ -148,7 +158,6 @@ app.use((req, res, next) => {
     return next();
   }
 
-  const rawHost = String(req.headers.host || '').split(':')[0].toLowerCase();
   let allowedHosts = [];
   try {
     if (process.env.APP_URL) allowedHosts.push(new URL(process.env.APP_URL).hostname.toLowerCase());
