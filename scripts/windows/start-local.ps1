@@ -240,6 +240,9 @@ try {
     $rtmpEnv.AUTH_WEB_IP = '127.0.0.1'
     $rtmpEnv.WEB_SERVER_IP = '127.0.0.1'
     $rtmpEnv.FFMPEG_PATH = $ffmpegCommand.Source
+    if ($rtmpEnv.ContainsKey('DB_ALLOW_PUBLIC_KEY_RETRIEVAL')) {
+        $webEnv.DB_ALLOW_PUBLIC_KEY_RETRIEVAL = [string]$rtmpEnv.DB_ALLOW_PUBLIC_KEY_RETRIEVAL
+    }
 
     # Verify the exact database credentials before launching server processes.
     Set-ProcessEnvironment -Values $webEnv
