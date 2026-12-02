@@ -1,5 +1,5 @@
 require('dotenv').config();
-require('./utils/validateEnv').validateEnv('web-admin');
+require('../utils/validateEnv').validateEnv('web-admin');
 const express = require('express');
 const path = require('path');
 const session = require('express-session');
