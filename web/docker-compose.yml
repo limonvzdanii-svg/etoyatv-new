@@ -19,6 +19,7 @@ services:
     env_file: .env
     environment:
       MEDIA_STORAGE_PATH: /public
+      NODE_PATH: /app/node_modules
     volumes:
       - ./admin:/app
       - ./utils:/utils:ro
