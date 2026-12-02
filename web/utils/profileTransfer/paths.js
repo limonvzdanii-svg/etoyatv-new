@@ -9,7 +9,7 @@ const PUBLIC_ROOT = MEDIA_ROOT;
 
 /**
  * Private export/transfer zips — NOT under express.static / CDN /uploads.
- * Mounted to MEDIA/private/... in docker-compose.
+ * Stored under web/storage and shared at /app/storage by app + admin Compose services.
  */
 const STORAGE_ROOT = path.join(__dirname, '..', '..', 'storage');
 const EXPORTS_DIR = path.join(STORAGE_ROOT, 'exports');

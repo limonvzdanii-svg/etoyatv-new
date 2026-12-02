@@ -13,6 +13,9 @@ __pycache__/
 **/.env.*
 !**/.env.example
 
+# Private profile export / transfer archives — never commit user data
+web/storage/
+
 # Runtime email dump / mail logs (PII) — keep on disk, out of git
 web/emails/last_email.txt
 web/emails/*.log
