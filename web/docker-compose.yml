@@ -17,6 +17,8 @@ services:
     ports:
       - "3002:3002"
     env_file: .env
+    environment:
+      MEDIA_STORAGE_PATH: /public
     volumes:
       - ./admin:/app
       - ./utils:/utils:ro
