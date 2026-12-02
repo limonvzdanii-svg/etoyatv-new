@@ -1,5 +1,6 @@
 require('dotenv').config();
 require('../utils/validateEnv').validateEnv('web-app');
+const { MEDIA_ROOT } = require('../utils/mediaStorage');
 const express = require('express');
 const mysql = require('mysql2/promise');
 const path = require('path');
@@ -136,6 +137,16 @@ app.use((req, res, next) => {
     return next();
   }
 
+  // Local development is intentionally available over plain HTTP.
+  // Keep the HTTPS redirect enabled for every non-local hostname.
+  const rawHost = String(req.headers.host || '').split(':')[0].toLowerCase();
+  if (
+    process.env.TYPE === 'local' &&
+    (rawHost === 'localhost' || rawHost === '127.0.0.1')
+  ) {
+    return next();
+  }
+
   if (req.path.startsWith('/api/internal/')) {
     return next();
   }
@@ -148,7 +159,6 @@ app.use((req, res, next) => {
     return next();
   }
 
-  const rawHost = String(req.headers.host || '').split(':')[0].toLowerCase();
   let allowedHosts = [];
   try {
     if (process.env.APP_URL) allowedHosts.push(new URL(process.env.APP_URL).hostname.toLowerCase());
@@ -462,6 +472,11 @@ app.use(express.static(path.join(__dirname, '../public'), {
     }
   }
 }));
+
+// Keep application assets in web/public and serve user media from the shared store.
+if (path.resolve(MEDIA_ROOT) !== path.resolve(__dirname, '../public')) {
+  app.use(express.static(MEDIA_ROOT));
+}
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '2mb' }));
 

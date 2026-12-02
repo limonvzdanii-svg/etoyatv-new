@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const { deletePublicFileIfExists, safeRedirectPath } = require('../utils/safePath');
+const { MEDIA_ROOT: storageRoot } = require('../shared-utils/mediaStorage');
 const { createTeamInvite } = require('../utils/teamInvite');
 const { revokeUserStreamAccess, forceKillChannelStream, resetAllChannelStreamKeys } = require('../utils/streamAccess');
 const { recordTeamDeparture, assertNoTeamRejoinCooldown } = require('../utils/teamCooldown');
@@ -29,12 +30,6 @@ function resolveCdnQuotaMb(cdnQuotaGb, tier) {
 
 // Setup multer for channel avatars
 // Setup multer for channel avatars
-let storageRoot = process.env.MEDIA_STORAGE_PATH;
-if (storageRoot && !path.isAbsolute(storageRoot)) {
-  storageRoot = path.resolve(__dirname, '../../', storageRoot);
-} else if (!storageRoot) {
-  storageRoot = path.join(__dirname, '../../public');
-}
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {

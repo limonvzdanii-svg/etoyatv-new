@@ -1,5 +1,5 @@
 require('dotenv').config();
-require('./utils/validateEnv').validateEnv('web-admin');
+require('./shared-utils/validateEnv').validateEnv('web-admin');
 const express = require('express');
 const path = require('path');
 const session = require('express-session');
@@ -383,7 +383,7 @@ waitDb().then(() => {
     console.log(`Admin panel listening on port ${port}`);
     // Start Telegram bot polling
     try {
-      const { startTelegramBotPolling } = require('./utils/telegram');
+      const { startTelegramBotPolling } = require('./shared-utils/telegram');
       startTelegramBotPolling();
     } catch (tgPollError) {
       console.error('Failed to start Telegram Bot Polling:', tgPollError);

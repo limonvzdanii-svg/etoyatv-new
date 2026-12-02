@@ -1,6 +1,12 @@
-# admin/utils (unused at runtime)
+# admin/utils
 
-Docker Compose for the admin app mounts `../utils` (parent `web/utils`) over `/app/utils`.
-These local files are therefore shadowed and not loaded in the container.
+This directory contains admin-specific helper modules such as the logger, media server,
+moderation helpers and safe redirects. These stay under `/app/utils` in the admin container.
 
-Prefer shared helpers under `web/utils/` instead of duplicating here.
+Shared application helpers live in `web/utils/` and are mounted separately at
+`/app/shared-utils`. Admin code that needs a shared helper must import it from
+`../shared-utils` (or the corresponding relative path). This keeps the original
+`web/utils` relative imports working, including profile-transfer helpers.
+
+The web app and admin panel also share `web/storage` at `/app/storage` for private
+profile export and transfer archives.

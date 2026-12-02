@@ -9,8 +9,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { deletePublicFileIfExists, safeResolvePublic } = require('../utils/safePath');
-
-const publicRoot = path.join(__dirname, '../public');
+const { MEDIA_ROOT: publicRoot } = require('../shared-utils/mediaStorage');
 const uploadDir = path.join(publicRoot, 'uploads/records');
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
@@ -129,7 +128,7 @@ router.get('/:id/edit', async (req, res) => {
     let lowSize = 0;
 
     if (record.hls_url) {
-      const hlsDir = path.join(__dirname, '../public', path.dirname(record.hls_url));
+      const hlsDir = path.join(publicRoot, path.dirname(record.hls_url));
       
       const getDirSize = (dirPath) => {
         let size = 0;

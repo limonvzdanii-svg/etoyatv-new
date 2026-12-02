@@ -2,13 +2,14 @@
 
 const fs = require('fs');
 const path = require('path');
+const { MEDIA_ROOT } = require('../mediaStorage');
 
-/** App-local public root (avatars/design/records mounts). */
-const PUBLIC_ROOT = path.join(__dirname, '..', '..', 'public');
+/** Public media root shared by the app, admin panel and media worker. */
+const PUBLIC_ROOT = MEDIA_ROOT;
 
 /**
  * Private export/transfer zips — NOT under express.static / CDN /uploads.
- * Mounted to MEDIA/private/... in docker-compose.
+ * Stored under web/storage and shared at /app/storage by app + admin Compose services.
  */
 const STORAGE_ROOT = path.join(__dirname, '..', '..', 'storage');
 const EXPORTS_DIR = path.join(STORAGE_ROOT, 'exports');

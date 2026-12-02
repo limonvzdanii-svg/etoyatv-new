@@ -31,5 +31,6 @@ services:
       DB_USER: ${DB_USER:-yatv_user}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME:-yatv}
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: ${DB_ALLOW_PUBLIC_KEY_RETRIEVAL:-false}
     volumes:
       - ${MEDIA_STORAGE_PATH:-../samples/media}:/app/public

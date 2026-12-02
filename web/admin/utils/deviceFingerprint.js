@@ -1,1 +1,1 @@
-module.exports = require('../../utils/deviceFingerprint');
+module.exports = require('../shared-utils/deviceFingerprint');

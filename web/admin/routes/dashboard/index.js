@@ -3,12 +3,13 @@ const router = express.Router();
 const { requireAdminAuth } = require('../../middlewares/auth');
 const multer = require('multer');
 const path = require('path');
+const { MEDIA_ROOT } = require('../../shared-utils/mediaStorage');
 const fs = require('fs');
 
 // Configure multer for ads
 const adStorage = multer.diskStorage({
   destination: function (req, file, cb) {
-    const dir = path.join(__dirname, '../../../public/uploads/ads');
+    const dir = path.join(MEDIA_ROOT, 'uploads/ads');
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }

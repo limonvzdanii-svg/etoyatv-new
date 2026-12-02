@@ -1,5 +1,15 @@
 const axios = require('axios');
-const { pool } = require('../config/db');
+
+// This helper is shared with the admin container through /utils. In the main
+// web app it lives at /app/utils and uses ../config/db; in admin it is mounted
+// at /utils and must use the admin app's /app/config/db pool.
+let pool;
+try {
+  ({ pool } = require('../config/db'));
+} catch (err) {
+  if (err.code !== 'MODULE_NOT_FOUND') throw err;
+  ({ pool } = require('/app/config/db'));
+}
 
 let isPollingRunning = false;
 let lastOffset = 0;

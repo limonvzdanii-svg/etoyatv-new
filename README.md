@@ -402,6 +402,10 @@ DB_USER=yatv_user
 DB_PASSWORD=MyStrongDbPass_ChangeMe
 DB_NAME=yatv
 
+# Только для доверенной локальной сети без TLS к MySQL 8.
+# Для удалённой БД настройте TLS и оставьте DB_ALLOW_PUBLIC_KEY_RETRIEVAL=0.
+DB_ALLOW_PUBLIC_KEY_RETRIEVAL=1
+
 MEDIA_STORAGE_PATH=/home/you/etoyatv/samples/media
 
 RTMP_API_USER=mediamtx_api
@@ -454,7 +458,7 @@ openssl rand -hex 32
 
 ```env
 PORT=3001
-TYPE=staging
+TYPE=local
 
 DB_HOST=172.17.0.1
 DB_USER=yatv_user

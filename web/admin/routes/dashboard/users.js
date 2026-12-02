@@ -9,6 +9,7 @@ const { redirectBack } = require('../../utils/safeRedirect');
 const sendSystemMessage = require('../../utils/systemMessage');
 const { withAppealCta } = require('../../utils/appeals');
 const axios = require('axios');
+const { MEDIA_ROOT } = require('../../shared-utils/mediaStorage');
 
 async function callEnforceUserBan({ userId, lastIp, banIp, banIpType, bannedBy, reason }) {
   const webBase = process.env.WEB_INTERNAL_URL || 'http://app:3001';
@@ -42,7 +43,7 @@ async function callEnforceUserBan({ userId, lastIp, banIp, banIpType, bannedBy, 
   }
 }
 
-const avatarsDir = path.join(__dirname, '../../public/images/avatars');
+const avatarsDir = path.join(MEDIA_ROOT, 'images/avatars');
 if (!fs.existsSync(avatarsDir)) {
   fs.mkdirSync(avatarsDir, { recursive: true });
 }
@@ -74,7 +75,7 @@ const upload = multer({
 const checkAccess = async (req, connection, targetUserId) => {
   const [uRows] = await connection.query('SELECT username, role FROM users WHERE id = ?', [targetUserId]);
   if (uRows.length) {
-    const { isOfficialAccount } = require('../../utils/officialAccounts');
+    const { isOfficialAccount } = require('../../shared-utils/officialAccounts');
     if (uRows[0].role === 'system' || isOfficialAccount(uRows[0].username)) {
       // Only superadmin may touch official system identities (and even then sparingly)
       return !!req.user.is_superadmin;

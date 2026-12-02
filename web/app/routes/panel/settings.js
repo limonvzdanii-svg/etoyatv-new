@@ -9,6 +9,7 @@ const { panelMiddleware, designUploadMiddleware } = require('../../../middleware
 const { logAction } = require('../../../utils/logger');
 const wordFilter = require('../../../utils/wordFilter');
 const { deletePublicFileIfExists } = require('../../../utils/safePath');
+const { MEDIA_ROOT } = require('../../../utils/mediaStorage');
 const { createTeamInvite } = require('../../../utils/teamInvite');
 const { revokeUserStreamAccess, forceKillChannelStream, resetAllChannelStreamKeys, generateStreamKey } = require('../../../utils/streamAccess');
 const { recordTeamDeparture, assertNoTeamRejoinCooldown } = require('../../../utils/teamCooldown');
@@ -248,7 +249,7 @@ router.post('/ru/panel,settings,design', panelMiddleware, designUploadMiddleware
 
   const deleteOldFile = (url) => {
     if (url && typeof url === 'string' && url.startsWith('/images/design/')) {
-      deletePublicFileIfExists(url, path.join(__dirname, '../../../public'));
+      deletePublicFileIfExists(url, MEDIA_ROOT);
     }
   };
 

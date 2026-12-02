@@ -5,6 +5,8 @@ services:
     ports:
       - "3001:3001"
     env_file: .env
+    environment:
+      MEDIA_STORAGE_PATH: /public
     volumes:
       - ./:/app
       - /app/node_modules
@@ -15,7 +17,13 @@ services:
     ports:
       - "3002:3002"
     env_file: .env
+    environment:
+      PORT: 3002
+      MEDIA_STORAGE_PATH: /public
+      NODE_PATH: /app/node_modules
     volumes:
       - ./admin:/app
+      - ./utils:/app/shared-utils:ro
+      - ./storage:/app/storage
       - /app/node_modules
       - ${MEDIA_STORAGE_PATH:-../samples/media}:/public

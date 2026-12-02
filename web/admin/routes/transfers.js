@@ -5,8 +5,8 @@ const router = express.Router();
 const fs = require('fs');
 const { pool } = require('../config/db');
 const { logAction } = require('../utils/logger');
-const { importTransferArchive } = require('../utils/profileTransfer/importTransfer');
-const { resolveTransferZip } = require('../utils/profileTransfer/paths');
+const { importTransferArchive } = require('../shared-utils/profileTransfer/importTransfer');
+const { resolveTransferZip } = require('../shared-utils/profileTransfer/paths');
 const sendSystemMessage = require('../utils/systemMessage');
 
 function canAcceptTransfers(user) {

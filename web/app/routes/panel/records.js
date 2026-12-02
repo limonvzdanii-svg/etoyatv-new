@@ -8,9 +8,10 @@ const { panelMiddleware, recordUploadMiddleware } = require('../../../middleware
 const { logAction } = require('../../../utils/logger');
 const wordFilter = require('../../../utils/wordFilter');
 const { deletePublicFileIfExists, safeResolvePublic } = require('../../../utils/safePath');
+const { MEDIA_ROOT } = require('../../../utils/mediaStorage');
 
 function unlinkRecordFiles(record) {
-  const publicRoot = path.join(__dirname, '../../../public');
+  const publicRoot = MEDIA_ROOT;
   if (record.video_url) deletePublicFileIfExists(record.video_url, publicRoot);
   if (record.thumbnail_url) deletePublicFileIfExists(record.thumbnail_url, publicRoot);
   if (record.hls_url) {
