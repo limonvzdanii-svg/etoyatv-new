@@ -280,6 +280,69 @@ ss -tulpn | grep -E '3001|3306|1935|8000' || true
 
 Для теста хватит 2 CPU / 4 GB RAM. Live ABR (`LIVE_ABR_ENABLED=1`) жрёт CPU — новичкам оставьте `0`.
 
+
+---
+
+## Нативный запуск на Windows (без Docker)
+
+Для запуска непосредственно в Windows есть PowerShell-сценарии. Они поднимают сайт, админку, FFmpeg worker и отдельный экземпляр MediaMTX. Docker Desktop и WSL для этого режима не нужны.
+
+### Что установить
+
+- Node.js 18 или новее.
+- MySQL 8, запущенный как локальная служба Windows.
+- FFmpeg: в PATH должны находиться оба файла — ffmpeg.exe и ffprobe.exe.
+- MediaMTX для Windows (mediamtx.exe).
+
+Убедитесь, что MySQL слушает 127.0.0.1:3306. В MySQL создайте базу и отдельного пользователя приложения. Например, замените пароль в команде на свой:
+
+~~~sql
+CREATE DATABASE yatv CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'yatv_user'@'127.0.0.1' IDENTIFIED BY 'replace_with_a_strong_password';
+GRANT ALL PRIVILEGES ON yatv.* TO 'yatv_user'@'127.0.0.1';
+FLUSH PRIVILEGES;
+~~~
+
+### Настроить окружение
+
+Из корня репозитория скопируйте шаблоны, если файлы ещё не созданы:
+
+~~~powershell
+Copy-Item web/.env.example web/.env
+Copy-Item rtmp/.env.example rtmp/.env
+~~~
+
+В web/.env и rtmp/.env укажите одинаковые DB_USER, DB_PASSWORD и DB_NAME. Значения RTMP_API_USER и RTMP_API_PASS также должны совпадать в обоих файлах. В web/.env задайте уникальный SESSION_SECRET длиной не менее 32 символов.
+
+Для локальной MySQL в rtmp/.env можно установить DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true. Используйте это только для доверенного локального подключения; для удалённой базы настройте TLS. HLS_CDN_SECRET можно задать самостоятельно — если там осталось change_me, сценарий сгенерирует временное значение для локального запуска.
+
+Сценарий сам задаёт локальные адреса, путь к samples/media и свободные от стандартных RTMP-портов значения: RTMP 1936, HLS 8001, API 9998, WHIP 8890, ICE 8190. Существующие .env файлы он не перезаписывает.
+
+### Запуск
+
+Откройте PowerShell в корне репозитория:
+
+~~~powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\scripts\windows\start-local.ps1 -MediaMtxPath "D:\tools\mediamtx.exe"
+~~~
+
+Параметр MediaMtxPath можно опустить, если mediamtx.exe доступен через PATH. При первом запуске сценарий установит npm-зависимости, проверит подключение к MySQL и конфигурацию MediaMTX, затем откроет отдельные окна служб.
+
+После успешного запуска:
+
+- сайт: http://localhost:3001
+- админка: http://localhost:3002
+
+Остановить процессы можно командой:
+
+~~~powershell
+.\scripts\windows\stop-local.ps1
+~~~
+
+В нативном Windows-режиме MediaMTX сообщает приложению об окончании эфира через PowerShell-hook. Shell-hook из Docker (on_ready.sh) здесь не запускается, поэтому автоматические live-снапшоты и ABR-обработка этим режимом пока не обеспечиваются. Остальные части стека проверяются отдельно.
+
+
 ---
 
 ## Пошаговый запуск для новичка
