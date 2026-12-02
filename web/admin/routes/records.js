@@ -9,7 +9,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { deletePublicFileIfExists, safeResolvePublic } = require('../utils/safePath');
-const { MEDIA_ROOT: publicRoot } = require('../../utils/mediaStorage');
+const { MEDIA_ROOT: publicRoot } = require('../shared-utils/mediaStorage');
 const uploadDir = path.join(publicRoot, 'uploads/records');
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });

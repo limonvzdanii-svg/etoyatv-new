@@ -9,7 +9,7 @@ const { redirectBack } = require('../../utils/safeRedirect');
 const sendSystemMessage = require('../../utils/systemMessage');
 const { withAppealCta } = require('../../utils/appeals');
 const axios = require('axios');
-const { MEDIA_ROOT } = require('../../../utils/mediaStorage');
+const { MEDIA_ROOT } = require('../../shared-utils/mediaStorage');
 
 async function callEnforceUserBan({ userId, lastIp, banIp, banIpType, bannedBy, reason }) {
   const webBase = process.env.WEB_INTERNAL_URL || 'http://app:3001';

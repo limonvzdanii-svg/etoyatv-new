@@ -22,6 +22,7 @@ services:
       NODE_PATH: /app/node_modules
     volumes:
       - ./admin:/app
-      - ./utils:/utils:ro
+      - ./utils:/app/shared-utils:ro
+      - ./storage:/app/storage
       - /app/node_modules
       - ${MEDIA_STORAGE_PATH:-../samples/media}:/public

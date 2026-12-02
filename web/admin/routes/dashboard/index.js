@@ -3,7 +3,7 @@ const router = express.Router();
 const { requireAdminAuth } = require('../../middlewares/auth');
 const multer = require('multer');
 const path = require('path');
-const { MEDIA_ROOT } = require('../../../utils/mediaStorage');
+const { MEDIA_ROOT } = require('../../shared-utils/mediaStorage');
 const fs = require('fs');
 
 // Configure multer for ads
