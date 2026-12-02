@@ -11,6 +11,7 @@ const { requireAuth } = require('../../../middlewares/auth');
 const multer = require('multer');
 const { upload } = require('../../../config/upload');
 const { logAction } = require('../../../utils/logger');
+const { MEDIA_ROOT } = require('../../../utils/mediaStorage');
 
 router.get('/ru/account,profile/', requireAuth, async (req, res) => {
   try {
@@ -202,8 +203,7 @@ router.post('/settings/profile', requireAuth, (req, res) => {
         connection.release();
         if (oldRows.length > 0 && oldRows[0].avatar && oldRows[0].avatar.startsWith('/images/avatars/')) {
           const { deletePublicFileIfExists } = require('../../../utils/safePath');
-          const publicRoot = path.join(__dirname, '../../../public');
-          deletePublicFileIfExists(oldRows[0].avatar, publicRoot, { ignoreDefaults: false });
+          deletePublicFileIfExists(oldRows[0].avatar, MEDIA_ROOT, { ignoreDefaults: false });
         }
       } catch (e) { console.error(e); }
     }
