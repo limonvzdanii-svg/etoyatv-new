@@ -11,7 +11,7 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME || 'yatv',
   // MySQL 8 caching_sha2_password needs TLS or explicit RSA-key retrieval
   // when this worker connects over the local Docker host bridge.
-  allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true',
+  allowPublicKeyRetrieval: /^(1|true|yes)$/i.test(String(process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL || '')),
   waitForConnections: true,
   connectionLimit: 5,
   queueLimit: 0,
