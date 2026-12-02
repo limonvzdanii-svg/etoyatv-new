@@ -1,0 +1,47 @@
+name: Revival checks
+
+on:
+  push:
+    branches:
+      - "revival/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  package-validation:
+    name: Install and syntax-check (${{ matrix.directory }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        directory:
+          - web
+          - web/admin
+          - rtmp/worker
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 18 (matches current Docker images)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.directory }}
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --package-lock=false
+          fi
+
+      - name: Check JavaScript syntax
+        shell: bash
+        env:
+          PACKAGE_DIR: ${{ matrix.directory }}
+        run: |
+          find "$PACKAGE_DIR" -type f -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -r -n1 node --check
