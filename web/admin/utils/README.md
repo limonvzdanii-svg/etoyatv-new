@@ -1,6 +1,8 @@
-# admin/utils (unused at runtime)
+# admin/utils
 
-Docker Compose for the admin app mounts `../utils` (parent `web/utils`) over `/app/utils`.
-These local files are therefore shadowed and not loaded in the container.
+This directory contains admin-specific helper modules (for example, the admin logger).
 
-Prefer shared helpers under `web/utils/` instead of duplicating here.
+Shared application helpers live in `web/utils/`. Docker Compose mounts that directory at
+`/utils` inside the admin container; the admin entry point imports the shared environment
+validator through `../utils/validateEnv`. Keep shared helpers in `web/utils/` rather than
+copying them into this directory.
