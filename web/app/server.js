@@ -1,5 +1,6 @@
 require('dotenv').config();
 require('../utils/validateEnv').validateEnv('web-app');
+const { MEDIA_ROOT } = require('../utils/mediaStorage');
 const express = require('express');
 const mysql = require('mysql2/promise');
 const path = require('path');
@@ -471,6 +472,11 @@ app.use(express.static(path.join(__dirname, '../public'), {
     }
   }
 }));
+
+// Keep application assets in web/public and serve user media from the shared store.
+if (path.resolve(MEDIA_ROOT) !== path.resolve(__dirname, '../public')) {
+  app.use(express.static(MEDIA_ROOT));
+}
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '2mb' }));
 
