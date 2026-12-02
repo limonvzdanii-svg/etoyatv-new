@@ -454,7 +454,7 @@ openssl rand -hex 32
 
 ```env
 PORT=3001
-TYPE=staging
+TYPE=local
 
 DB_HOST=172.17.0.1
 DB_USER=yatv_user
