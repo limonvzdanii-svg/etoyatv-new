@@ -17,5 +17,6 @@ services:
     env_file: .env
     volumes:
       - ./admin:/app
+      - ./utils:/utils:ro
       - /app/node_modules
       - ${MEDIA_STORAGE_PATH:-../samples/media}:/public
