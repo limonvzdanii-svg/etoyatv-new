@@ -2,9 +2,10 @@
 
 const fs = require('fs');
 const path = require('path');
+const { MEDIA_ROOT } = require('../mediaStorage');
 
-/** App-local public root (avatars/design/records mounts). */
-const PUBLIC_ROOT = path.join(__dirname, '..', '..', 'public');
+/** Public media root shared by the app, admin panel and media worker. */
+const PUBLIC_ROOT = MEDIA_ROOT;
 
 /**
  * Private export/transfer zips — NOT under express.static / CDN /uploads.
