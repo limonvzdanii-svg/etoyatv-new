@@ -156,7 +156,24 @@ async function processRecord(record) {
 const CONCURRENCY = 3;
 let activeJobs = 0;
 
+async function waitForSchema() {
+  console.log('[Worker] Waiting for the web app to finish database migrations...');
+  while (true) {
+    try {
+      await pool.query('SELECT processing_status FROM records LIMIT 0');
+      console.log('[Worker] Database schema is ready.');
+      return;
+    } catch (err) {
+      if (err.code !== 'ER_NO_SUCH_TABLE' && err.code !== 'ER_BAD_FIELD_ERROR') {
+        throw err;
+      }
+      await new Promise(resolve => setTimeout(resolve, 5000));
+    }
+  }
+}
+
 async function loop() {
+  await waitForSchema();
   console.log(`Worker started, polling for pending records with concurrency ${CONCURRENCY}...`);
   await logSystem(`Worker (HLS конвертер) запущен. Потоков: ${CONCURRENCY}`);
   
