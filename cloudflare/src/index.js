@@ -35,10 +35,13 @@ async function handleSession(request, env, url) {
     return json({ error: "invalid_session_id" }, 400);
   }
 
+  // express-mysql-session stores expires as Unix seconds, not milliseconds.
+  const nowSeconds = Math.floor(Date.now() / 1000);
+
   if (request.method === "GET") {
     const row = await env.DB.prepare(
       "SELECT data, expires FROM sessions WHERE session_id = ? AND expires > ?"
-    ).bind(sessionId, Date.now()).first();
+    ).bind(sessionId, nowSeconds).first();
 
     if (!row) return json({ session: null });
     return json({ session: JSON.parse(row.data), expires: row.expires });
@@ -53,7 +56,8 @@ async function handleSession(request, env, url) {
     }
 
     if (!payload || typeof payload.session !== "object" || payload.session === null ||
-        !Number.isFinite(payload.expires) || payload.expires <= Date.now()) {
+        Array.isArray(payload.session) || !Number.isSafeInteger(payload.expires) ||
+        payload.expires <= nowSeconds) {
       return json({ error: "invalid_session_payload" }, 400);
     }
 
@@ -64,6 +68,26 @@ async function handleSession(request, env, url) {
          data = excluded.data,
          expires = excluded.expires`
     ).bind(sessionId, JSON.stringify(payload.session), payload.expires).run();
+
+    return json({ ok: true });
+  }
+
+  if (request.method === "PATCH") {
+    let payload;
+    try {
+      payload = await request.json();
+    } catch {
+      return json({ error: "invalid_json" }, 400);
+    }
+
+    if (!payload || !Number.isSafeInteger(payload.expires) ||
+        payload.expires <= nowSeconds) {
+      return json({ error: "invalid_expiration" }, 400);
+    }
+
+    await env.DB.prepare(
+      "UPDATE sessions SET expires = ? WHERE session_id = ?"
+    ).bind(payload.expires, sessionId).run();
 
     return json({ ok: true });
   }
