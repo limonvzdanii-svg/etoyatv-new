@@ -17,7 +17,7 @@ function getExpirationSeconds(session, fallbackExpirationMs) {
     throw new Error("Session has an invalid cookie expiration");
   }
 
-  return Math.floor(timestamp / 1000);
+  return Math.round(timestamp / 1000);
 }
 
 module.exports = function createD1SessionStore(sessionModule) {
