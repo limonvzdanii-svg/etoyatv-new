@@ -1,6 +1,6 @@
 -- Shared Express session storage for the main site and admin app.
 -- Column names mirror express-mysql-session's default table schema.
--- expires is stored as a Unix timestamp in milliseconds by this Worker API.
+-- expires is a Unix timestamp in whole seconds (same as express-mysql-session).
 CREATE TABLE IF NOT EXISTS sessions (
   session_id TEXT PRIMARY KEY NOT NULL,
   expires INTEGER NOT NULL,
