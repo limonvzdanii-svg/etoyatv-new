@@ -4,7 +4,6 @@ getSharedUtility('validateEnv').validateEnv('web-admin');
 const express = require('express');
 const path = require('path');
 const session = require('express-session');
-const MySQLStore = require('express-mysql-session')(session);
 const { pool } = require('./config/db');
 const dashboardRoutes = require('./routes/dashboard');
 const { requireAdminAuth } = require('./middlewares/auth');
@@ -45,12 +44,17 @@ app.use((req, res, next) => {
   next();
 });
 
-const sessionStore = new MySQLStore({
-  clearExpired: true,
-  checkExpirationInterval: 900000,
-  expiration: 2592000000, // 30 days
-  createDatabaseTable: false
-}, pool);
+const sessionExpiration = 2592000000; // 30 days
+const sessionStore = process.env.SESSION_STORE === 'd1'
+  ? new (require('../shared/d1-session-store')(session))({
+      expiration: sessionExpiration
+    })
+  : new (require('express-mysql-session')(session))({
+      clearExpired: true,
+      checkExpirationInterval: 900000,
+      expiration: sessionExpiration,
+      createDatabaseTable: false
+    }, pool);
 
 const secureCookies = /^https:\/\//i.test(process.env.APP_URL || '');
 const sessionKey = secureCookies ? 'etoyatv_session_v2' : 'etoyatv_session_local';
