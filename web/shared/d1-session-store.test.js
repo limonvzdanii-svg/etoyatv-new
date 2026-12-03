@@ -32,7 +32,7 @@ test("set stores the session and expiration in Unix seconds", async () => {
 
   try {
     const expires = new Date("2030-01-02T03:04:05.000Z");
-    const session = { cookie: { expires }, user: { id: 7 } };
+    const session = { cookie: { expires: expires.toISOString() }, user: { id: 7 } };
     await callStore(store.set.bind(store), "sid/with space", session);
 
     assert.equal(
