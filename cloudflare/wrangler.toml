@@ -1,0 +1,12 @@
+name = "etoyatv-d1-api"
+main = "src/index.js"
+compatibility_date = "2026-12-03"
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "etoyatv"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

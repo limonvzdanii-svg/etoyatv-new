@@ -1,0 +1,16 @@
+{
+  "name": "etoyatv-d1-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create etoyatv",
+    "db:migrate:local": "wrangler d1 migrations apply etoyatv --local",
+    "db:migrate:remote": "wrangler d1 migrations apply etoyatv --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
