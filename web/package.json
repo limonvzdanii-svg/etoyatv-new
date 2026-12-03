@@ -5,7 +5,8 @@
   "main": "app/server.js",
   "scripts": {
     "start": "node app/server.js",
-    "dev": "node app/server.js"
+    "dev": "node app/server.js",
+    "test:d1-session": "node --test shared/d1-session-store.test.js"
   },
   "dependencies": {
     "archiver": "^7.0.1",
