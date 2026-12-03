@@ -18,28 +18,30 @@ function authorized(request, env) {
   return supplied === `Bearer ${expected}`;
 }
 
-function getSessionId(request, url) {
-  const fromPath = url.pathname.match(/^\/internal\/sessions\/([^/]+)$/);
-  if (!fromPath) return null;
+function getSessionId(url) {
+  const match = url.pathname.match(/^\/internal\/sessions\/([^/]+)$/);
+  if (!match) return null;
 
   try {
-    return decodeURIComponent(fromPath[1]);
+    return decodeURIComponent(match[1]);
   } catch {
     return null;
   }
 }
 
 async function handleSession(request, env, url) {
-  const sid = getSessionId(request, url);
-  if (!sid || sid.length > 512) return json({ error: "invalid_session_id" }, 400);
+  const sessionId = getSessionId(url);
+  if (!sessionId || sessionId.length > 128) {
+    return json({ error: "invalid_session_id" }, 400);
+  }
 
   if (request.method === "GET") {
     const row = await env.DB.prepare(
-      "SELECT sess, expires FROM sessions WHERE sid = ? AND expires > ?"
-    ).bind(sid, Date.now()).first();
+      "SELECT data, expires FROM sessions WHERE session_id = ? AND expires > ?"
+    ).bind(sessionId, Date.now()).first();
 
     if (!row) return json({ session: null });
-    return json({ session: JSON.parse(row.sess), expires: row.expires });
+    return json({ session: JSON.parse(row.data), expires: row.expires });
   }
 
   if (request.method === "PUT") {
@@ -56,19 +58,19 @@ async function handleSession(request, env, url) {
     }
 
     await env.DB.prepare(
-      `INSERT INTO sessions (sid, sess, expires, updated_at)
-       VALUES (?, ?, ?, ?)
-       ON CONFLICT(sid) DO UPDATE SET
-         sess = excluded.sess,
-         expires = excluded.expires,
-         updated_at = excluded.updated_at`
-    ).bind(sid, JSON.stringify(payload.session), payload.expires, Date.now()).run();
+      `INSERT INTO sessions (session_id, data, expires)
+       VALUES (?, ?, ?)
+       ON CONFLICT(session_id) DO UPDATE SET
+         data = excluded.data,
+         expires = excluded.expires`
+    ).bind(sessionId, JSON.stringify(payload.session), payload.expires).run();
 
     return json({ ok: true });
   }
 
   if (request.method === "DELETE") {
-    await env.DB.prepare("DELETE FROM sessions WHERE sid = ?").bind(sid).run();
+    await env.DB.prepare("DELETE FROM sessions WHERE session_id = ?")
+      .bind(sessionId).run();
     return json({ ok: true });
   }
 

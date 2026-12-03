@@ -9,6 +9,8 @@
 - закрытые Bearer-token endpoints для общей сессии Express;
 - D1 migration для таблицы `sessions`.
 
+Схема сессий использует имена колонок `session_id`, `expires`, `data`, как стандартная таблица `express-mysql-session`. Worker хранит `expires` как Unix timestamp в миллисекундах. Существующую таблицу MySQL нельзя просто экспортировать и импортировать без проверки единиц времени.
+
 Основные таблицы платформы и запросы приложения пока остаются на MySQL. Не переключайте сайт или админку на этот Worker до завершения следующих этапов.
 
 ## Подготовка
@@ -26,9 +28,9 @@
 ## API
 
 - `GET /health` — проверка Worker и D1, без раскрытия данных.
-- `GET /internal/sessions/:sid` — получить сессию.
-- `PUT /internal/sessions/:sid` — сохранить сессию; JSON: `{"session":{},"expires":1893456000000}`.
-- `DELETE /internal/sessions/:sid` — удалить сессию.
+- `GET /internal/sessions/:sessionId` — получить сессию.
+- `PUT /internal/sessions/:sessionId` — сохранить сессию; JSON: `{"session":{},"expires":1893456000000}`.
+- `DELETE /internal/sessions/:sessionId` — удалить сессию.
 
 Для всех `/internal/*` обязателен заголовок `Authorization: Bearer <INTERNAL_API_TOKEN>`. Токен хранится только как Worker secret и серверная переменная окружения Express; его нельзя помещать во фронтенд или коммитить в Git.
 
