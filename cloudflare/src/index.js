@@ -102,6 +102,15 @@ async function handleSession(request, env, url) {
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    ctx.waitUntil(
+      env.DB.prepare("DELETE FROM sessions WHERE expires <= ?")
+        .bind(nowSeconds)
+        .run()
+    );
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
 
